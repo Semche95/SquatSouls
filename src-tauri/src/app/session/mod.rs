@@ -63,6 +63,8 @@ pub struct Session {
     /// Seconds of play counted against the limit when it last changed, and the seconds the session had lasted then.
     pub(crate) limit_counted: i64,
     pub(crate) limit_counted_at: i64,
+    /// The play time counted against a limit in play time is paused: it stays at `limit_counted`.
+    pub(crate) limit_paused: bool,
     /// How the previous session ended, kept until this one starts.
     pub(crate) ended: Option<SessionEnd>,
 }

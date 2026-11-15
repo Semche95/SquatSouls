@@ -156,6 +156,28 @@ fn the_play_time_counted_against_the_limit_is_read_back() {
     assert_eq!(read.limit_played(1300), 120);
 }
 
+#[test]
+fn a_paused_play_time_is_read_back_paused() {
+    let mut store = store();
+    let cfg = catalog_config(Language::Fr);
+    let mut s = Session::default();
+    s.set_limit(
+        Some(SessionLimit {
+            kind: LimitKind::PlayTime,
+            value: 10,
+        }),
+        0,
+    )
+    .unwrap();
+    s.start(&cfg, &game_id("ds3"), 1000).unwrap();
+    s.set_limit_paused(true, 1100).unwrap();
+    save(&mut store, &s, &[], 1200);
+
+    let (read, _) = store.current_session().unwrap().unwrap();
+    assert!(read.view().limit_paused);
+    assert_eq!(read.limit_played(2000), 100);
+}
+
 /// Saves the session in a database as one saved before the exercises asked were counted, and reads it back.
 fn saved_before_counting(name: &str, s: &Session, done: &[LogEntry]) -> Session {
     let path = temp_db(name);

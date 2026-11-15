@@ -4,6 +4,7 @@ mod draw;
 mod intensity;
 mod jokers;
 mod limit;
+mod pause;
 mod progress;
 mod refit;
 mod summary;

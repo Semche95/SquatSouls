@@ -133,6 +133,7 @@ pub fn run() {
             commands::draw,
             commands::set_session_intensity,
             commands::set_session_limit,
+            commands::set_session_limit_paused,
             commands::complete_exercise,
             commands::dismiss,
             commands::halve,

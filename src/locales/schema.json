@@ -62,7 +62,7 @@
     },
     "play": {
       "type": "object",
-      "required": ["game", "gameLocked", "noEvent", "chooseGame", "noGame", "catalog", "noExercise", "intensity", "intensities", "intensityTips", "limit", "limitKinds", "minutes", "limitTips", "limitExercises", "limitTime", "detected", "ignore", "recovery", "skipRecovery", "todo", "jokersTip", "jokers", "empty", "moreQueued", "foldQueued", "capped", "limitReached", "limitTip", "sessionLimitTip", "sessionCapped"],
+      "required": ["game", "gameLocked", "noEvent", "chooseGame", "noGame", "catalog", "noExercise", "intensity", "intensities", "intensityTips", "limit", "limitKinds", "minutes", "limitTips", "limitExercises", "limitTime", "limitPausedTip", "limitPaused", "pauseLimit", "resumeLimit", "detected", "ignore", "recovery", "skipRecovery", "todo", "jokersTip", "jokers", "empty", "moreQueued", "foldQueued", "capped", "limitReached", "limitTip", "sessionLimitTip", "sessionCapped"],
       "additionalProperties": false,
       "properties": {
         "game": { "$ref": "#/$defs/text" },
@@ -118,6 +118,10 @@
         },
         "limitExercises": { "type": "string", "pattern": "^[^{}]*(?:\\{(?:used|n)\\}[^{}]*)*$", "allOf": [{ "pattern": "\\{used\\}" }, { "pattern": "\\{n\\}" }, { "pattern": "\\|" }] },
         "limitTime": { "type": "string", "pattern": "^[^{}]*(?:\\{(?:used|max)\\}[^{}]*)*$", "allOf": [{ "pattern": "\\{used\\}" }, { "pattern": "\\{max\\}" }] },
+        "limitPausedTip": { "$ref": "#/$defs/text" },
+        "limitPaused": { "$ref": "#/$defs/text" },
+        "pauseLimit": { "$ref": "#/$defs/text" },
+        "resumeLimit": { "$ref": "#/$defs/text" },
         "detected": { "type": "string", "pattern": "^[^{}]*(?:\\{name\\}[^{}]*)*$", "allOf": [{ "pattern": "\\{name\\}" }] },
         "ignore": { "$ref": "#/$defs/text" },
         "recovery": { "$ref": "#/$defs/text" },
@@ -610,7 +614,7 @@
     },
     "errors": {
       "type": "object",
-      "required": ["unknown", "database_not_prepared", "database_damaged", "database_denied", "database_full", "internal", "config_ignored", "tray_unavailable", "invalid_language", "exercise_empty", "exercise_duplicate", "exercise_range", "exercise_recovery_too_long", "recovery_too_long", "rep_duration_range", "timer_prep_too_long", "game_empty", "game_duplicate", "game_name_duplicate", "event_empty", "event_duplicate", "event_no_draw", "event_too_many_draws", "event_zero_limit", "event_limit_too_high", "event_too_many_jokers", "name_too_long", "name_hidden_char", "unit_too_long", "unit_hidden_char", "too_many_exercises", "too_many_events", "unknown_game", "unknown_event", "session_other_game", "not_enough_jokers", "exercise_not_reducible", "set_not_pending", "exercise_not_in_set", "exercise_already_done", "exercise_not_next", "set_not_current", "start_without_event", "start_without_exercise", "end_without_set", "end_with_pending_sets", "update_during_session", "catalog_unavailable", "catalog_invalid"],
+      "required": ["unknown", "database_not_prepared", "database_damaged", "database_denied", "database_full", "internal", "config_ignored", "tray_unavailable", "invalid_language", "exercise_empty", "exercise_duplicate", "exercise_range", "exercise_recovery_too_long", "recovery_too_long", "rep_duration_range", "timer_prep_too_long", "game_empty", "game_duplicate", "game_name_duplicate", "event_empty", "event_duplicate", "event_no_draw", "event_too_many_draws", "event_zero_limit", "event_limit_too_high", "event_too_many_jokers", "name_too_long", "name_hidden_char", "unit_too_long", "unit_hidden_char", "too_many_exercises", "too_many_events", "unknown_game", "unknown_event", "session_other_game", "not_enough_jokers", "exercise_not_reducible", "set_not_pending", "exercise_not_in_set", "exercise_already_done", "exercise_not_next", "set_not_current", "start_without_event", "start_without_exercise", "pause_without_play_time_limit", "pause_limit_reached", "end_without_set", "end_with_pending_sets", "update_during_session", "catalog_unavailable", "catalog_invalid"],
       "additionalProperties": false,
       "properties": {
         "unknown": { "$ref": "#/$defs/text" },
@@ -657,6 +661,8 @@
         "set_not_current": { "$ref": "#/$defs/text" },
         "start_without_event": { "type": "string", "pattern": "^[^{}]*(?:\\{game\\}[^{}]*)*$", "allOf": [{ "pattern": "\\{game\\}" }] },
         "start_without_exercise": { "$ref": "#/$defs/text" },
+        "pause_without_play_time_limit": { "$ref": "#/$defs/text" },
+        "pause_limit_reached": { "$ref": "#/$defs/text" },
         "end_without_set": { "$ref": "#/$defs/text" },
         "end_with_pending_sets": { "$ref": "#/$defs/text" },
         "update_during_session": { "$ref": "#/$defs/text" },

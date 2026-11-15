@@ -98,16 +98,45 @@ pub(super) fn estimate_of(config: &Config, ex: Option<&Exercise>, amount: u32) -
 impl Session {
     /// Sets the limit of the next draws at `now`, none to remove it. A higher limit lets the events give sets again
     /// and the play time counted against it go on from where it stopped; a lower one removes nothing already asked
-    /// or counted.
+    /// or counted. The pause ends with another kind of limit, or once the limit is reached.
     pub fn set_limit(&mut self, limit: Option<SessionLimit>, now: i64) -> Result<(), AppError> {
         let limit = limit.map(SessionLimit::checked).transpose()?;
         if limit != self.limit {
-            self.limit_counted = self.limit_played(now);
-            self.limit_counted_at = self.played(now);
+            self.count_limit_played(now);
+            if limit.map(|l| l.kind) != self.limit.map(|l| l.kind) {
+                self.limit_paused = false;
+            }
             self.limit = limit;
             self.limit_full = false;
+            // A reached limit no longer counts any play time to pause.
+            if self.limit_reached(now) {
+                self.limit_paused = false;
+            }
         }
         Ok(())
+    }
+
+    /// Pauses or resumes at `now` the play time counted against the limit; only a started session with a limit in
+    /// play time not reached yet can be paused.
+    pub fn set_limit_paused(&mut self, paused: bool, now: i64) -> Result<(), AppError> {
+        if paused && !self.limit_paused {
+            let in_play_time = self.limit.is_some_and(|l| l.kind == LimitKind::PlayTime);
+            if self.started_at.is_none() || !in_play_time {
+                return Err(AppError::new("pause_without_play_time_limit"));
+            }
+            if self.limit_reached(now) {
+                return Err(AppError::new("pause_limit_reached"));
+            }
+        }
+        self.count_limit_played(now);
+        self.limit_paused = paused;
+        Ok(())
+    }
+
+    /// Records the play time counted against the limit at `now`, from which it goes on.
+    fn count_limit_played(&mut self, now: i64) {
+        self.limit_counted = self.limit_played(now);
+        self.limit_counted_at = self.played(now);
     }
 
     /// Seconds the session lasted at `now`, without the time the app was closed.
@@ -119,16 +148,20 @@ impl Session {
     }
 
     /// Seconds of play counted against the limit at `now`: the play time, stopped while a limit in play time is
-    /// reached.
+    /// reached or paused.
     pub fn limit_played(&self, now: i64) -> i64 {
         let counted = self.limit_counted + self.played(now) - self.limit_counted_at;
         self.limit_played_max()
             .map_or(counted, |max| counted.min(max))
     }
 
-    /// Seconds the play time counted against the limit stops at: the limit in play time, or what was already
-    /// counted when it was lowered below; none without a limit in play time.
+    /// Seconds the play time counted against the limit stops at: what is already counted while paused, otherwise
+    /// the limit in play time, or what was already counted when it was lowered below; none without a limit in play
+    /// time.
     pub(super) fn limit_played_max(&self) -> Option<i64> {
+        if self.limit_paused {
+            return Some(self.limit_counted);
+        }
         match self.limit {
             Some(SessionLimit {
                 kind: LimitKind::PlayTime,

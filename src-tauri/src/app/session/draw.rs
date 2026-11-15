@@ -6,8 +6,9 @@ use rand::Rng;
 use uuid::Uuid;
 
 impl Session {
-    /// Draws a set for the event at `now`. Beyond the event's limit or the session's, it gives none and the trigger
-    /// is not counted; a set that would exceed the session's limit keeps only its exercises that fit.
+    /// Draws a set for the event at `now`, which resumes the play time counted against the limit if it is paused.
+    /// Beyond the event's limit or the session's, it gives none and the trigger is not counted; a set that would
+    /// exceed the session's limit keeps only its exercises that fit.
     pub fn draw<R: Rng + ?Sized>(
         &mut self,
         config: &Config,
@@ -23,6 +24,7 @@ impl Session {
             .find(|e| e.id == event_id)
             .ok_or_else(|| AppError::new("unknown_event").with("id", event_id))?;
 
+        self.set_limit_paused(false, now)?;
         self.game_id = Some(game.id.clone());
         let key = (game.id.clone(), ev.id.clone());
         // Once the limit is reached, the counter no longer moves.

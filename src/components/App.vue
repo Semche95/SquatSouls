@@ -33,7 +33,7 @@ const { error, call } = api;
 const cfg = provideConfig();
 const { config, configError, gameId, intensity, applyLimit, tab, applyConfigView } = cfg;
 const { session, resume, saveChange } = provideSession(api, cfg);
-provideSessionLimit({ session });
+provideSessionLimit({ session, call });
 provideSteam(cfg, { saveChange, catalog: provideCatalog(cfg) });
 
 onMounted(async () => {

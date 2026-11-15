@@ -177,6 +177,11 @@
   }
 }
 /* Progress towards the session limit, next to the jokers: it fades once the limit is reached. */
+/* The limit's progress with its pause badge and button, centered on the progress; its text stays on the heading's line. */
+.limit-bar {
+  display: inline-flex;
+  align-items: center;
+}
 .session-limit {
   display: inline-flex;
   flex-direction: column;
@@ -197,4 +202,20 @@
 }
 .session-limit.full {
   opacity: 0.6;
+}
+/* Tells that the play time counted against the limit is paused, next to its faded progress. */
+.limit-paused {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border: 1px solid var(--gold-edge);
+  border-radius: 999px;
+  color: var(--gold);
+  font-size: 0.7rem;
+}
+/* Icon button pausing or resuming the play time counted against the limit, next to its progress. */
+.limit-pause {
+  display: inline-flex;
+  margin-left: 8px;
+  padding: 5px;
+  color: var(--muted);
 }

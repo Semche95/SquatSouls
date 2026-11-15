@@ -61,6 +61,8 @@ pub struct SessionView {
     pub limit_counted_from: Option<i64>,
     /// Seconds the play time counted against the limit stops at, none without a limit in play time.
     pub limit_counted_max: Option<i64>,
+    /// The play time counted against the limit is paused, stopped at `limit_counted_max`.
+    pub limit_paused: bool,
     /// Exercises asked and their estimated time in seconds, against which the limit applies.
     pub asked: u32,
     pub asked_time: u32,
@@ -129,6 +131,7 @@ impl Session {
                 self.opened_at - self.counted + self.limit_counted_at - self.limit_counted
             }),
             limit_counted_max: self.limit_played_max(),
+            limit_paused: self.limit_paused,
             asked: self.asked,
             asked_time: self.asked_time,
             limit_full: self.limit_full,

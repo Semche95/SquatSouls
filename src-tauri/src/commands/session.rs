@@ -41,6 +41,14 @@ pub(crate) fn set_session_limit(
 }
 
 #[tauri::command]
+pub(crate) fn set_session_limit_paused(
+    state: Shared,
+    paused: bool,
+) -> Result<SessionView, AppError> {
+    change(&state, |session, _| session.set_limit_paused(paused, now()))
+}
+
+#[tauri::command]
 pub(crate) fn complete_exercise(
     state: Shared,
     draw_id: String,

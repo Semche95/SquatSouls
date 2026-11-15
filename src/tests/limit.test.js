@@ -94,6 +94,63 @@ describe('session limit', () => {
     }
   });
 
+  it('pauses and resumes the play time, only with a limit in play time', async () => {
+    vi.useFakeTimers({ now: 1000 * 1000 });
+    try {
+      const playTime = { limitCountedFrom: 1000 - 4 * 60, limitCountedMax: 10 * 60, limit: { kind: 'playTime', value: 10 } };
+      setup({
+        get_session: emptySession(playTime),
+        set_session_limit_paused: ({ paused }) => emptySession({ ...playTime, limitPaused: paused, limitCountedMax: paused ? 4 * 60 : 10 * 60 }),
+      });
+      const w = await mountApp();
+      const pause = () => w.find('.limit-pause');
+      const badge = () => w.find('.limit-paused');
+      expect(pause().attributes('aria-label')).toBe('Pause play time');
+      expect(badge().exists()).toBe(false);
+      await pause().trigger('click');
+      await flushPromises();
+      expect(invoke).toHaveBeenCalledWith('set_session_limit_paused', { paused: true });
+      expect(pause().attributes('aria-label')).toBe('Resume play time');
+      expect(badge().text()).toBe('Paused');
+      expect(gauge(w).classes()).toContain('full');
+      await expectTip(gauge(w), 'Play time paused: it no longer counts towards the limit. Selecting an event resumes it.');
+      await vi.advanceTimersByTimeAsync(3 * 60 * 1000);
+      expect(gauge(w).text()).toBe('4 / 10 min');
+      await pause().trigger('click');
+      await flushPromises();
+      expect(invoke).toHaveBeenCalledWith('set_session_limit_paused', { paused: false });
+      expect(pause().attributes('aria-label')).toBe('Pause play time');
+      expect(badge().exists()).toBe(false);
+      expect(gauge(w).classes()).not.toContain('full');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('offers no pause without a limit in play time, before the session starts or once the limit is reached', async () => {
+    setup({ get_session: emptySession({ limit: exercises }) });
+    expect((await mountApp()).find('.limit-pause').exists()).toBe(false);
+    setup({ get_session: emptySession({ limitCountedFrom: 1, limitCountedMax: 10 * 60, limit: { kind: 'playTime', value: 10 } }) });
+    expect((await mountApp()).find('.limit-pause').exists()).toBe(false);
+    setup({ get_session: idleSession({ limit: { kind: 'playTime', value: 10 } }) });
+    expect((await mountApp()).find('.limit-pause').exists()).toBe(false);
+  });
+
+  it('offers the pause again once a reached limit is raised', async () => {
+    vi.useFakeTimers({ now: 1000 * 1000 });
+    try {
+      const reached = { limitCountedFrom: 1000 - 12 * 60, limitCountedMax: 10 * 60, limit: { kind: 'playTime', value: 10 } };
+      setup({ get_session: emptySession(reached), set_session_limit: (args) => emptySession({ ...reached, limit: args.limit, limitCountedFrom: 1000 - 10 * 60, limitCountedMax: args.limit.value * 60 }) });
+      const w = await mountApp();
+      expect(w.find('.limit-pause').exists()).toBe(false);
+      await value(w).setValue('20');
+      await flushPromises();
+      expect(w.find('.limit-pause').attributes('aria-label')).toBe('Pause play time');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('keeps the play time already counted when the limit was lowered below it', async () => {
     vi.useFakeTimers({ now: 1000 * 1000 });
     try {

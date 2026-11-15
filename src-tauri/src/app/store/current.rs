@@ -24,8 +24,9 @@ impl Store {
         tx.execute(
             "INSERT INTO current_session
              (session, game, intensity, jokers, jokers_earned, jokers_spent, seen,
-              session_limit, asked, asked_time, limit_full, asked_known, limit_counted, limit_counted_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+              session_limit, asked, asked_time, limit_full, asked_known, limit_counted, limit_counted_at,
+              limit_paused)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
             params![
                 session.id,
                 game,
@@ -40,7 +41,8 @@ impl Store {
                 session.limit_full,
                 !session.asked_unknown,
                 session.limit_counted,
-                session.limit_counted_at
+                session.limit_counted_at,
+                session.limit_paused
             ],
         )?;
         {
@@ -141,7 +143,8 @@ impl Store {
             .conn
             .query_row(
                 "SELECT started_at, game, intensity, jokers, jokers_earned, jokers_spent, id, seen,
-                 session_limit, asked, asked_time, limit_full, asked_known, limit_counted, limit_counted_at
+                 session_limit, asked, asked_time, limit_full, asked_known, limit_counted, limit_counted_at,
+                 limit_paused
                  FROM current_session JOIN sessions ON sessions.id = current_session.session",
                 [],
                 |r| {
@@ -164,6 +167,7 @@ impl Store {
                         asked_unknown: !r.get::<_, bool>(12)?,
                         limit_counted: r.get(13)?,
                         limit_counted_at: r.get(14)?,
+                        limit_paused: r.get(15)?,
                         jokers: r.get(3)?,
                         jokers_earned: r.get(4)?,
                         jokers_spent: r.get(5)?,
