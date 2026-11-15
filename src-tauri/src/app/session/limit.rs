@@ -96,11 +96,14 @@ pub(super) fn estimate_of(config: &Config, ex: Option<&Exercise>, amount: u32) -
 }
 
 impl Session {
-    /// Sets the limit of the next draws, none to remove it. A higher limit lets the events give sets again; a lower
-    /// one removes nothing already asked.
-    pub fn set_limit(&mut self, limit: Option<SessionLimit>) -> Result<(), AppError> {
+    /// Sets the limit of the next draws at `now`, none to remove it. A higher limit lets the events give sets again
+    /// and the play time counted against it go on from where it stopped; a lower one removes nothing already asked
+    /// or counted.
+    pub fn set_limit(&mut self, limit: Option<SessionLimit>, now: i64) -> Result<(), AppError> {
         let limit = limit.map(SessionLimit::checked).transpose()?;
         if limit != self.limit {
+            self.limit_counted = self.limit_played(now);
+            self.limit_counted_at = self.played(now);
             self.limit = limit;
             self.limit_full = false;
         }
@@ -115,6 +118,26 @@ impl Session {
         }
     }
 
+    /// Seconds of play counted against the limit at `now`: the play time, stopped while a limit in play time is
+    /// reached.
+    pub fn limit_played(&self, now: i64) -> i64 {
+        let counted = self.limit_counted + self.played(now) - self.limit_counted_at;
+        self.limit_played_max()
+            .map_or(counted, |max| counted.min(max))
+    }
+
+    /// Seconds the play time counted against the limit stops at: the limit in play time, or what was already
+    /// counted when it was lowered below; none without a limit in play time.
+    pub(super) fn limit_played_max(&self) -> Option<i64> {
+        match self.limit {
+            Some(SessionLimit {
+                kind: LimitKind::PlayTime,
+                value,
+            }) => Some((i64::from(value) * 60).max(self.limit_counted)),
+            _ => None,
+        }
+    }
+
     /// True once the limit no longer lets the events give a set.
     pub fn limit_reached(&self, now: i64) -> bool {
         let Some(limit) = self.limit else {
@@ -122,7 +145,7 @@ impl Session {
         };
         match limit.kind {
             LimitKind::Exercises => self.asked >= limit.value,
-            LimitKind::PlayTime => self.played(now) >= i64::from(limit.value) * 60,
+            LimitKind::PlayTime => self.limit_played(now) >= i64::from(limit.value) * 60,
             LimitKind::TrainingTime => {
                 self.limit_full || self.asked_time >= limit.value.saturating_mul(60)
             }

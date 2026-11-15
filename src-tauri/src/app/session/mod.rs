@@ -60,6 +60,9 @@ pub struct Session {
     pub(crate) counted: i64,
     /// Start of the current period the app is open in the session: its start, then each reopening.
     pub(crate) opened_at: i64,
+    /// Seconds of play counted against the limit when it last changed, and the seconds the session had lasted then.
+    pub(crate) limit_counted: i64,
+    pub(crate) limit_counted_at: i64,
     /// How the previous session ended, kept until this one starts.
     pub(crate) ended: Option<SessionEnd>,
 }

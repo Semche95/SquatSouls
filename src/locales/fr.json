@@ -62,7 +62,7 @@
     "minutes": "min",
     "limitTips": {
       "exercises": "Exercices demandés, comptés dès que leur événement est sélectionné.",
-      "playTime": "Durée de la séance, sans le temps où l'appli était fermée.",
+      "playTime": "Temps de jeu de la séance",
       "trainingTime": "Durée estimée des exercices demandés : la durée d'une répétition réglée dans {program}, chrono et récupération compris."
     },
     "limitExercises": "{used} / {n} exercice | {used} / {n} exercices",

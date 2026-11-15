@@ -13,8 +13,8 @@ pub(crate) fn draw(
 ) -> Result<Draw, AppError> {
     lock(&state)?.change_session(|session, config| {
         session.set_intensity(intensity);
-        session.set_limit(limit)?;
         let now = now();
+        session.set_limit(limit, now)?;
         let draw = session.draw(config, &game_id, &event_id, now, &mut rand::rng())?;
         session.start(config, &game_id, now)?;
         Ok(draw)
@@ -37,7 +37,7 @@ pub(crate) fn set_session_limit(
     state: Shared,
     limit: Option<SessionLimit>,
 ) -> Result<SessionView, AppError> {
-    change(&state, |session, _| session.set_limit(limit))
+    change(&state, |session, _| session.set_limit(limit, now()))
 }
 
 #[tauri::command]
@@ -97,8 +97,9 @@ pub(crate) fn start_session(
 ) -> Result<SessionView, AppError> {
     change(&state, |session, config| {
         session.set_intensity(intensity);
-        session.set_limit(limit)?;
-        session.start(config, &game_id, now()).map(drop)
+        let now = now();
+        session.set_limit(limit, now)?;
+        session.start(config, &game_id, now).map(drop)
     })
 }
 

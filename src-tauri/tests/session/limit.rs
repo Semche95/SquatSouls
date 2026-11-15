@@ -12,7 +12,7 @@ fn even_config() -> Config {
 
 fn limited(kind: LimitKind, value: u32) -> Session {
     let mut s = Session::default();
-    s.set_limit(Some(SessionLimit { kind, value })).unwrap();
+    s.set_limit(Some(SessionLimit { kind, value }), 0).unwrap();
     s
 }
 
@@ -145,7 +145,7 @@ fn a_reserved_set_reduced_by_the_limit_gives_the_rest_back_to_the_round() {
     draw(&mut s, "Boss defeated on the first try");
     let reduced = draw(&mut s, "Boss defeated");
     assert_eq!(reduced.items, boss.items[..1], "the reserve, reduced");
-    s.set_limit(None).unwrap();
+    s.set_limit(None, 0).unwrap();
     assert_eq!(
         draw(&mut s, "Death").items[0].exercise_id,
         boss.items[1].exercise_id,
@@ -166,20 +166,26 @@ fn changing_the_limit_applies_to_the_next_triggers_only() {
         &mut r,
     )
     .unwrap();
-    s.set_limit(Some(SessionLimit {
-        kind: LimitKind::Exercises,
-        value: 1,
-    }))
+    s.set_limit(
+        Some(SessionLimit {
+            kind: LimitKind::Exercises,
+            value: 1,
+        }),
+        0,
+    )
     .unwrap();
     assert_eq!(
         s.view().pending[0].items.len(),
         2,
         "a lower limit removes nothing"
     );
-    s.set_limit(Some(SessionLimit {
-        kind: LimitKind::Exercises,
-        value: 4,
-    }))
+    s.set_limit(
+        Some(SessionLimit {
+            kind: LimitKind::Exercises,
+            value: 4,
+        }),
+        0,
+    )
     .unwrap();
     assert_eq!(
         s.draw(
@@ -194,7 +200,7 @@ fn changing_the_limit_applies_to_the_next_triggers_only() {
         .len(),
         2
     );
-    s.set_limit(None).unwrap();
+    s.set_limit(None, 0).unwrap();
     assert_eq!(
         s.draw(
             &cfg,
@@ -218,7 +224,10 @@ fn a_limit_out_of_bounds_is_refused() {
             kind: LimitKind::PlayTime,
             value,
         };
-        assert_eq!(s.set_limit(Some(limit)).unwrap_err().code, "invalid_limit");
+        assert_eq!(
+            s.set_limit(Some(limit), 0).unwrap_err().code,
+            "invalid_limit"
+        );
     }
     assert_eq!(s.view().limit, None);
 }
@@ -255,6 +264,52 @@ fn a_limit_in_play_time_counts_only_the_time_the_app_was_open() {
         )
         .unwrap();
     assert!(refused.limit_reached && refused.items.is_empty());
+}
+
+#[test]
+fn the_play_time_counted_against_the_limit_stops_while_it_is_reached() {
+    let cfg = even_config();
+    let minutes = |value| {
+        Some(SessionLimit {
+            kind: LimitKind::PlayTime,
+            value,
+        })
+    };
+    let mut s = limited(LimitKind::PlayTime, 10);
+    s.start(&cfg, &game_id("ds3"), 0).unwrap();
+    assert_eq!(s.limit_played(14 * 60), 10 * 60, "stopped at the limit");
+    assert_eq!(
+        s.played(14 * 60),
+        14 * 60,
+        "the session lasts its whole time"
+    );
+
+    s.set_limit(minutes(20), 14 * 60).unwrap();
+    assert_eq!(
+        s.limit_played(15 * 60),
+        11 * 60,
+        "a higher limit starts it again from where it stopped"
+    );
+    assert!(!s.limit_reached(15 * 60));
+
+    s.set_limit(minutes(5), 15 * 60).unwrap();
+    assert_eq!(
+        s.limit_played(30 * 60),
+        11 * 60,
+        "a lower limit removes nothing counted"
+    );
+    assert!(s.limit_reached(30 * 60));
+    let view = s.view();
+    assert_eq!(view.limit_counted_max, Some(11 * 60));
+    assert_eq!(view.limit_counted_from, Some(15 * 60 - 11 * 60));
+
+    s.set_limit(None, 30 * 60).unwrap();
+    assert_eq!(
+        s.limit_played(31 * 60),
+        12 * 60,
+        "without a limit, it runs on from what was counted"
+    );
+    assert_eq!(s.view().limit_counted_max, None);
 }
 
 #[test]

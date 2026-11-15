@@ -101,7 +101,7 @@ fn the_limit_of_the_session_in_progress_is_read_back() {
     };
     let mut s = Session::default();
     let mut r = StdRng::seed_from_u64(42);
-    s.set_limit(Some(limit)).unwrap();
+    s.set_limit(Some(limit), 0).unwrap();
     s.start(&cfg, &game_id("ds3"), 1000).unwrap();
     s.draw(
         &cfg,
@@ -132,6 +132,28 @@ fn the_limit_of_the_session_in_progress_is_read_back() {
     read.apply_config(&cfg, &mut r);
     s.apply_config(&cfg, &mut r);
     assert_eq!(format!("{:?}", read.view()), format!("{:?}", s.view()));
+}
+
+#[test]
+fn the_play_time_counted_against_the_limit_is_read_back() {
+    let mut store = store();
+    let cfg = catalog_config(Language::Fr);
+    let mut s = Session::default();
+    let minutes = |value| {
+        Some(SessionLimit {
+            kind: LimitKind::PlayTime,
+            value,
+        })
+    };
+    s.set_limit(minutes(1), 0).unwrap();
+    s.start(&cfg, &game_id("ds3"), 1000).unwrap();
+    s.set_limit(minutes(2), 1200).unwrap();
+    save(&mut store, &s, &[], 1300);
+
+    let (read, _) = store.current_session().unwrap().unwrap();
+    assert_eq!(read.view().limit_counted_from, Some(1140));
+    assert_eq!(read.limit_played(1250), 110);
+    assert_eq!(read.limit_played(1300), 120);
 }
 
 /// Saves the session in a database as one saved before the exercises asked were counted, and reads it back.

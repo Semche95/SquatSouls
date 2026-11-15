@@ -56,6 +56,11 @@ pub struct SessionView {
     pub intensity: Intensity,
     /// Limit of the session, none without one.
     pub limit: Option<SessionLimit>,
+    /// Start the play time counted against the limit would have had to go on from without stopping: it is the
+    /// time since, up to `limit_counted_max` seconds.
+    pub limit_counted_from: Option<i64>,
+    /// Seconds the play time counted against the limit stops at, none without a limit in play time.
+    pub limit_counted_max: Option<i64>,
     /// Exercises asked and their estimated time in seconds, against which the limit applies.
     pub asked: u32,
     pub asked_time: u32,
@@ -120,6 +125,10 @@ impl Session {
             game_id: self.game_id.clone(),
             intensity: self.intensity,
             limit: self.limit,
+            limit_counted_from: self.started_at.map(|_| {
+                self.opened_at - self.counted + self.limit_counted_at - self.limit_counted
+            }),
+            limit_counted_max: self.limit_played_max(),
             asked: self.asked,
             asked_time: self.asked_time,
             limit_full: self.limit_full,

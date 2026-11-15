@@ -10,17 +10,26 @@ export const [provideSessionLimit, useSessionLimit] = defineShared(({ session })
   const limit = computed(() => session.value.limit ?? null);
   const playTime = computed(() => limit.value?.kind === 'playTime' && !!session.value.startedAt);
   const now = ref(Date.now());
+  // Play time counted against the limit, which stops at `limitCountedMax`.
+  const played = computed(() => (playTime.value ? Math.min(Math.max(0, Math.floor(now.value / 1000) - session.value.limitCountedFrom), session.value.limitCountedMax) : 0));
   let ticker;
+  const stop = () => clearInterval(ticker);
+  // Read again whenever the backend counts it from elsewhere, then at each tick until it stops.
   watch(
-    playTime,
-    (on) => {
-      clearInterval(ticker);
+    [playTime, () => session.value.limitCountedFrom, () => session.value.limitCountedMax],
+    ([on]) => {
+      stop();
       now.value = Date.now();
       if (on) ticker = setInterval(() => (now.value = Date.now()), TICK_MS);
     },
     { immediate: true },
   );
-  onScopeDispose(() => clearInterval(ticker));
+  watch(
+    () => playTime.value && played.value >= session.value.limitCountedMax,
+    (stopped) => stopped && stop(),
+    { immediate: true },
+  );
+  onScopeDispose(stop);
 
   // Exercises asked, or seconds, and the limit in the same unit.
   const used = computed(() => {
@@ -29,7 +38,7 @@ export const [provideSessionLimit, useSessionLimit] = defineShared(({ session })
       case 'exercises':
         return s.asked;
       case 'playTime':
-        return playTime.value ? Math.max(0, Math.floor(now.value / 1000) - s.countedFrom) : 0;
+        return played.value;
       case 'trainingTime':
         return s.askedTime;
       default:

@@ -77,15 +77,29 @@ describe('session limit', () => {
     expect(w.find('[aria-live]').text()).toBe('Death: session limit reached.');
   });
 
-  it('counts the play time as it passes, without the time the app was closed', async () => {
+  it('counts the play time as it passes, without the time the app was closed, and stops it at the limit', async () => {
     vi.useFakeTimers({ now: 1000 * 1000 });
     try {
-      setup({ get_session: emptySession({ countedFrom: 1000 - 9 * 60, limit: { kind: 'playTime', value: 10 } }) });
+      setup({ get_session: emptySession({ limitCountedFrom: 1000 - 9 * 60, limitCountedMax: 10 * 60, limit: { kind: 'playTime', value: 10 } }) });
       const w = await mountApp();
       expect(gauge(w).text()).toBe('9 / 10 min');
-      await expectTip(gauge(w), 'Time of the session, without the time the app was closed.');
+      await expectTip(gauge(w), 'Play time of the session');
       await vi.advanceTimersByTimeAsync(60 * 1000);
       expect(gauge(w).text()).toBe('10 / 10 min');
+      expect(gauge(w).classes()).toContain('full');
+      await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+      expect(gauge(w).text()).toBe('10 / 10 min');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the play time already counted when the limit was lowered below it', async () => {
+    vi.useFakeTimers({ now: 1000 * 1000 });
+    try {
+      setup({ get_session: emptySession({ limitCountedFrom: 1000 - 35 * 60, limitCountedMax: 30 * 60, limit: { kind: 'playTime', value: 20 } }) });
+      const w = await mountApp();
+      expect(gauge(w).text()).toBe('30 / 20 min');
       expect(gauge(w).classes()).toContain('full');
     } finally {
       vi.useRealTimers();

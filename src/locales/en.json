@@ -62,7 +62,7 @@
     "minutes": "min",
     "limitTips": {
       "exercises": "Exercises asked, counted when their event is selected.",
-      "playTime": "Time of the session, without the time the app was closed.",
+      "playTime": "Play time of the session",
       "trainingTime": "Estimated time of the exercises asked: the duration of a repetition set in {program}, the timer and the recovery included."
     },
     "limitExercises": "{used} / {n} exercise | {used} / {n} exercises",
