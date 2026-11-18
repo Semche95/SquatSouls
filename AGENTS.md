@@ -35,7 +35,7 @@ cd src-tauri && cargo clippy --all-targets -- -D warnings # Rust lint, after any
 
 ## Conventions
 
-Topic conventions are in `.claude/rules/`, one file per topic (design, languages, French texts, migrations, interface, share format, tests, git); the `paths:` of a rule list the files it applies to. Read the rules matching the files you change.
+Topic conventions are in `.claude/rules/`, one file per topic (for example design, migrations or tests); the `paths:` of a rule list the files it applies to. Read the rules matching the files you change.
 
 - Code (identifiers, comments, developer logs, test names) and documentation in English.
 - In JavaScript, strings in single quotes, never double, escaping the apostrophe (`'moins d\'une minute'`).
