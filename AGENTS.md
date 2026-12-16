@@ -21,6 +21,7 @@ The business rules are described in `docs/BEHAVIOR.md`, which is the reference.
 - `src/tests/`: interface tests (Vitest), `setup.js` the Tauri backend mock, `app.js` and `program.js` the shared mounting and data. `src-tauri/tests/`: backend integration tests, `catalog_config/` their configuration (default one and every catalog game).
 - `site/`: presentation site published by `.github/workflows/site.yml`, texts in `site/locales/`.
 - `patches/`: pnpm patches of dependencies, one per bug not fixed upstream yet (`floating-vue`, covered by `src/tests/tooltip.test.js`). Check whether a new version still needs it before upgrading the dependency.
+- `overrides` of `pnpm-workspace.yaml`: temporary only, to drop a vulnerable transitive dependency while the direct dependency's fix is merged but not released (today `@vue/test-utils`, which stops installing `js-beautify` after 2.6.0). As soon as that direct dependency publishes a new version, upgrade it, remove the overrides and run `pnpm audit`: put back only those whose advisory comes back. Never add one without the user's agreement, and look for an upstream release first.
 
 ## Commands
 

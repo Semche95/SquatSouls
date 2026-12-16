@@ -1,2 +1,8 @@
 patchedDependencies:
   floating-vue@5.4.0: patches/floating-vue@5.4.0.patch
+
+# Temporary, see the overrides rule in AGENTS.md: @vue/test-utils 2.6.0 still
+# installs js-beautify, whose glob 13 and minimatch 10 have advisories.
+overrides:
+  js-beautify>glob: ^14.0.9
+  editorconfig>minimatch: ^11.0.13
